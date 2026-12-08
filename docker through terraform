@@ -1,0 +1,39 @@
+ how terraform init and terraform apply pass instructions through kreuzwerker/docker to the Docker engine to pull the image and start the container.
+
+   terraform {
+  required_providers {
+    docker = {
+      source  = "kreuzwerker/docker"
+      version = "~> 3.0"
+    }
+  }
+}
+
+provider "docker" {
+  # Connects to the local Docker daemon by default (Unix socket or Docker Desktop)
+}
+
+resource "docker_image" "nginx" {
+  name         = "nginx:latest"
+  keep_locally = false
+}
+
+resource "docker_container" "web" {
+  name  = "terraform-nginx"
+  image = docker_image.nginx.image_id
+
+  ports {
+    internal = 80
+    external = 8080
+  }
+
+  restart = "unless-stopped"
+}
+
+terraform init
+  terraform vlaidate
+  terraform plan
+terraform apply
+sudo apt update
+sudo apt instll docker.io -y
+   check broweser welcome to nginx , paste pub ip , allow sec group 8080 through inbound rule
