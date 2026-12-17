@@ -1,0 +1,62 @@
+Step-by-Step Hands-On Practice
+Create VPC A and VPC B
+Go to VPC Console → Your VPCs → Create VPC (choose VPC and more to auto-create a subnet, route table, and Internet Gateway, or create VPC only and attach them manually).
+
+Create VPC-A with IPv4 CIDR 10.0.0.0/16 and subnet 10.0.1.0/24.
+
+Create VPC-B with IPv4 CIDR 172.16.0.0/16 and subnet 172.16.1.0/24.
+
+Verification: Both VPCs show state Available with non-overlapping CIDRs (10.0.0.0/16 vs 172.16.0.0/16).
+
+Launch One EC2 Instance in Each VPC
+Go to EC2 Console → Instances → Launch instances. Launch one instance in VPC-A (10.0.1.0/24) and one in VPC-B (172.16.1.0/24). Note both Private IPv4 addresses (for example, 10.0.1.10 and 172.16.1.10).
+
+Verification: Both instances reach Running state and 2/2 checks passed.
+
+Create and Accept the VPC Peering Connection
+Go to VPC Console → Peering connections → Create peering connection:
+
+Name: vpca-to-vpcb-peer
+
+VPC (Requester): VPC-A (10.0.0.0/16)
+
+VPC (Accepter): My account → This Region → VPC-B (172.16.0.0/16)
+
+Click Create peering connection.
+
+Select the new connection (pcx-...), click Actions → Accept request, and confirm.
+
+Verification: The peering connection Status changes from Pending acceptance to Active.
+
+Update Route Tables in BOTH VPCs
+This is the step most people miss. Traffic needs a route there and back:
+
+Go to VPC Console → Route tables → select VPC-A's route table → Routes → Edit routes → Add route:
+
+Destination: 172.16.0.0/16
+
+Target: Peering Connection → select pcx-... → Save changes.
+
+Select VPC-B's route table → Routes → Edit routes → Add route:
+
+Destination: 10.0.0.0/16
+
+Target: Peering Connection → select pcx-... → Save changes.
+
+Verification: Both route tables list the opposite VPC's CIDR pointing to the same pcx-... ID with status Active (not Blackhole).
+
+Allow ICMP (Ping) in Both Security Groups
+Go to EC2 Console → Security Groups:
+
+Edit VPC-A's instance SG inbound rules: add All ICMP - IPv4 with source 172.16.0.0/16.
+
+Edit VPC-B's instance SG inbound rules: add All ICMP - IPv4 with source 10.0.0.0/16.
+
+Verification: Each SG shows the opposite VPC CIDR allowed for ICMP; default outbound rules allow all traffic.
+
+Test Private-IP Connectivity
+SSH into EC2-A (in VPC-A) and ping EC2-B's private IP:
+
+ping -c 4 172.16.1.10
+
+ping -c 4 10.0.1.10
